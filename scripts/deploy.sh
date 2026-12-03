@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 rm -rf ./out
 SITE_URL=$URL npx next build
 grep -q "$URL" out/sitemap.xml || { echo "sitemap에 주소가 없음"; exit 1; }
+python -I scripts/rss_posts.py out   # RSS = 블로그 글 최신 50편·본문 전체 (네이버 RSS 가이드, 2026-12-03)
 REMOTE=$(git remote get-url origin)
 cd out
 git init -q -b deploy && git add -A
