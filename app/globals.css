@@ -452,4 +452,12 @@ body { padding-bottom: 66px; }
 .inq-send { display: block; width: 100%; border: 0; background: var(--ink); color: #fff; font-weight: 800; font-size: 1rem; padding: 14px; cursor: pointer; transition: background-color .25s var(--ease); }
 .inq-send:hover { background: #000; } .inq-send:disabled { opacity: .6; cursor: wait; }
 .inq-done { text-align: center; padding: 28px 16px 16px; } .inq-done p { margin: 0 0 16px; }
-@media (max-width: 560px) { .inq-open { right: 12px; bottom: 84px; padding: 10px 14px; } .inq { right: 12px; bottom: 84px; } }
+/* 모바일: 아래에 붙는 시트. 키보드가 올라오면 남은 높이(dvh)에 맞춰 줄고 안에서 스크롤 — 상단 바·위쪽이 잘리던 문제 */
+@media (max-width: 560px) {
+  .inq-open { right: 12px; bottom: 84px; padding: 10px 14px; }
+  .inq { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; max-height: 100vh; max-height: 100dvh; border-radius: 10px 10px 0 0; overscroll-behavior: contain; }
+  .inq-head { position: sticky; top: 0; z-index: 1; padding: 12px 16px; }
+  .inq-body { padding: 12px 16px; }
+  .inq-body textarea { height: 92px; }
+  .inq-body textarea, .inq-body input[type=tel] { font-size: 16px; }
+}
