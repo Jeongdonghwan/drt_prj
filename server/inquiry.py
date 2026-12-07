@@ -1,4 +1,4 @@
-"""도로시펫 분양문의 → 문자 중계 (부산본점·대구점 사이트 공용, 표준 라이브러리만).
+"""도로시펫 분양·가맹 문의 → 문자 중계 (부산본점·대구점·가맹 사이트 공용, 표준 라이브러리만).
 
 사이트는 172.237.20.244 에 있고, 알리고 발송 IP 로 등록된 곳은 211.45.175.195 라 이 프로그램은 211 에서 돈다.
 172 의 nginx 가 두 사이트의 POST /api/inquiry 를 211:PORT 로 넘긴다(Host·X-Real-IP 붙여서). Host 로 매장을 가른다.
@@ -21,7 +21,11 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-STORES = {'dorothypets.co.kr': ('부산본점', ''), 'dorothypetdaegu.co.kr': ('대구점', '_DAEGU')}  # 이름, 설정 끝말
+STORES = {  # 주소: (이름, 설정 끝말, 문의 종류). 가맹 사이트는 부산본점 번호·계정
+    'dorothypets.co.kr': ('부산본점', '', '분양문의'),
+    'dorothypetdaegu.co.kr': ('대구점', '_DAEGU', '분양문의'),
+    'dorothypetfc.co.kr': ('가맹', '', '가맹문의'),
+}
 MAX_BYTES = 500
 PER_IP = 3          # IP 하나당 10분에 3건
 WINDOW = 600
@@ -35,7 +39,7 @@ def nbytes(s):
 def store_of(host):
     host = (host or '').split(':')[0].lower()
     host = host[4:] if host.startswith('www.') else host
-    return STORES.get(host, ('', ''))
+    return STORES.get(host, ('', '', '문의'))
 
 
 def check(body):
@@ -51,11 +55,11 @@ def check(body):
     return None
 
 
-def build_text(store, body):
+def build_text(store, body, kind='분양문의'):
     phone = re.sub(r'\D', '', str(body['phone']))
     phone = f'{phone[:3]}-{phone[3:-4]}-{phone[-4:]}'
     name = f'도로시펫 {store}' if store else '도로시펫'
-    return f"[{name} 홈페이지 분양문의]\n연락처 {phone}\n{str(body['message']).strip()}"
+    return f"[{name} 홈페이지 {kind}]\n연락처 {phone}\n{str(body['message']).strip()}"
 
 
 def send_sms(text, sfx=''):
@@ -70,7 +74,7 @@ def send_sms(text, sfx=''):
         'msg_type': 'SMS' if nbytes(text) <= 90 else 'LMS',
     }
     if form['msg_type'] == 'LMS':
-        form['title'] = '홈페이지 분양문의'
+        form['title'] = '홈페이지 문의'
     req = urllib.request.Request('https://apis.aligo.in/send/', urllib.parse.urlencode(form).encode())
     with urllib.request.urlopen(req, timeout=10) as r:
         res = json.loads(r.read().decode('utf-8'))
@@ -124,8 +128,8 @@ class H(BaseHTTPRequestHandler):
         ip = (self.headers.get('X-Real-IP') or self.client_address[0]).strip()
         if limited(ip):
             return self._out(429, {'ok': False, 'error': '잠시 뒤에'})
-        store, sfx = store_of(self.headers.get('Host'))
-        text = build_text(store, body)
+        store, sfx, kind = store_of(self.headers.get('Host'))
+        text = build_text(store, body, kind)
         try:
             ok = send_sms(text, sfx)
         except Exception as e:  # 문자 실패해도 문의는 로그에 남긴다
@@ -139,8 +143,9 @@ class H(BaseHTTPRequestHandler):
 
 
 def _test():
-    assert store_of('www.dorothypetdaegu.co.kr') == ('대구점', '_DAEGU')
-    assert store_of('dorothypets.co.kr:443') == ('부산본점', '') and store_of('x.com') == ('', '')
+    assert store_of('www.dorothypetdaegu.co.kr') == ('대구점', '_DAEGU', '분양문의')
+    assert build_text('가맹', {'message': 'a', 'phone': '01012345678'}, '가맹문의').startswith('[도로시펫 가맹 홈페이지 가맹문의]')
+    assert store_of('dorothypets.co.kr:443') == ('부산본점', '', '분양문의') and store_of('x.com')[:2] == ('', '')
     os.environ.pop('SMS_KEY_DAEGU', None)
     assert send_sms('대구 키 없음', '_DAEGU')  # 키 없으면 보내지 않고 True
     assert check({'message': '말티즈 문의', 'phone': '010-1234-5678'}) is None

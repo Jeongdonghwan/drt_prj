@@ -1,13 +1,17 @@
 'use client';
-// 분양문의 팝업 — 보내면 /api/inquiry(서버 중계 server/inquiry.py)가 매장 발신번호 → 같은 번호로 "문의 들어왔다" 문자를 보낸다.
-import { useState } from 'react';
+// 문의 팝업(분양문의·가맹문의) — PC 는 처음부터 열림, 닫으면 그 탭에서는 닫힌 채로. 모바일은 버튼만. 보내면 /api/inquiry(서버 중계 server/inquiry.py)가 매장 발신번호 → 같은 번호로 "문의 들어왔다" 문자를 보낸다.
+import { useEffect, useState } from 'react';
 import { CONTACT, tel } from '../lib/site';
 
 const MAX = 500;
 const bytes = (s: string) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 127 ? 2 : 1), 0); // 문자 바이트(한글 2)
 
-export default function Inquiry() {
+export default function Inquiry({ title = '분양문의' }: { title?: string }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (window.innerWidth >= 768 && !sessionStorage.getItem('inq-closed')) setOpen(true);
+  }, []);
+  const close = () => { setOpen(false); sessionStorage.setItem('inq-closed', '1'); };
   const [msg, setMsg] = useState('');
   const [phone, setPhone] = useState('');
   const [agree, setAgree] = useState(false);
@@ -37,20 +41,20 @@ export default function Inquiry() {
 
   return (
     <>
-      <button type="button" className="inq-open" onClick={() => { setOpen(true); setState(''); }} aria-expanded={open}>분양문의</button>
+      <button type="button" className="inq-open" onClick={() => { setOpen(true); setState(''); }} aria-expanded={open}>{title}</button>
       {open && (
         <div className="inq" role="dialog" aria-modal="false" aria-labelledby="inq-title">
           <div className="inq-head">
             <i aria-hidden="true" />
-            <b id="inq-title">분양문의</b>
-            <button type="button" onClick={() => setOpen(false)} aria-label="닫기">
+            <b id="inq-title">{title}</b>
+            <button type="button" onClick={close} aria-label="닫기">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 5l14 14M19 5L5 19" /></svg>
             </button>
           </div>
           {state === 'done' ? (
             <div className="inq-body inq-done">
               <p><b>문의가 접수됐습니다.</b><br />남겨 주신 번호로 연락드리겠습니다.</p>
-              <button type="button" className="inq-send" onClick={() => setOpen(false)}>닫기</button>
+              <button type="button" className="inq-send" onClick={close}>닫기</button>
             </div>
           ) : (
             <form onSubmit={send} noValidate>
