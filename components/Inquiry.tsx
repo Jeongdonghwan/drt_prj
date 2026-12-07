@@ -1,5 +1,5 @@
 'use client';
-// 문의 팝업(분양문의·가맹문의) — PC 는 처음부터 열림, 닫으면 그 탭에서는 닫힌 채로. 모바일은 버튼만. 보내면 /api/inquiry(서버 중계 server/inquiry.py)가 매장 발신번호 → 같은 번호로 "문의 들어왔다" 문자를 보낸다.
+// 문의 팝업(분양문의·가맹문의) — 처음부터 열림(PC·모바일), 닫으면 그 탭에서는 닫힌 채로. 보내면 /api/inquiry(서버 중계 server/inquiry.py)가 매장 발신번호 → 같은 번호로 "문의 들어왔다" 문자를 보낸다.
 import { useEffect, useState } from 'react';
 import { CONTACT, tel } from '../lib/site';
 
@@ -9,7 +9,7 @@ const bytes = (s: string) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 127 
 export default function Inquiry({ title = '분양문의' }: { title?: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (window.innerWidth >= 768 && !sessionStorage.getItem('inq-closed')) setOpen(true);
+    if (!sessionStorage.getItem('inq-closed')) setOpen(true);
   }, []);
   const close = () => { setOpen(false); sessionStorage.setItem('inq-closed', '1'); };
   const [msg, setMsg] = useState('');
