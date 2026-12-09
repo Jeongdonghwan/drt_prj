@@ -38,7 +38,8 @@ def nbytes(s):
 
 def store_of(host):
     host = (host or '').split(':')[0].lower()
-    host = host[4:] if host.startswith('www.') else host
+    for pre in ('www.', 'blog.'):  # 블로그 서브도메인(blog.<도메인>)도 같은 매장
+        host = host[len(pre):] if host.startswith(pre) else host
     return STORES.get(host, ('', '', '문의'))
 
 
@@ -55,11 +56,11 @@ def check(body):
     return None
 
 
-def build_text(store, body, kind='분양문의'):
+def build_text(store, body, kind='분양문의', src='홈페이지'):
     phone = re.sub(r'\D', '', str(body['phone']))
     phone = f'{phone[:3]}-{phone[3:-4]}-{phone[-4:]}'
     name = f'도로시펫 {store}' if store else '도로시펫'
-    return f"[{name} 홈페이지 {kind}]\n연락처 {phone}\n{str(body['message']).strip()}"
+    return f"[{name} {src} {kind}]\n연락처 {phone}\n{str(body['message']).strip()}"
 
 
 def send_sms(text, sfx=''):
@@ -129,7 +130,8 @@ class H(BaseHTTPRequestHandler):
         if limited(ip):
             return self._out(429, {'ok': False, 'error': '잠시 뒤에'})
         store, sfx, kind = store_of(self.headers.get('Host'))
-        text = build_text(store, body, kind)
+        src = '블로그' if (self.headers.get('Host') or '').lower().startswith('blog.') else '홈페이지'
+        text = build_text(store, body, kind, src)
         try:
             ok = send_sms(text, sfx)
         except Exception as e:  # 문자 실패해도 문의는 로그에 남긴다
@@ -145,6 +147,8 @@ class H(BaseHTTPRequestHandler):
 def _test():
     assert store_of('www.dorothypetdaegu.co.kr') == ('대구점', '_DAEGU', '분양문의')
     assert build_text('가맹', {'message': 'a', 'phone': '01012345678'}, '가맹문의').startswith('[도로시펫 가맹 홈페이지 가맹문의]')
+    assert store_of('blog.dorothypetfc.co.kr') == ('가맹', '', '가맹문의') and store_of('blog.dorothypets.co.kr')[0] == '부산본점'
+    assert build_text('부산본점', {'message': 'a', 'phone': '01012345678'}, '분양문의', '블로그').startswith('[도로시펫 부산본점 블로그 분양문의]')
     assert store_of('dorothypets.co.kr:443') == ('부산본점', '', '분양문의') and store_of('x.com')[:2] == ('', '')
     os.environ.pop('SMS_KEY_DAEGU', None)
     assert send_sms('대구 키 없음', '_DAEGU')  # 키 없으면 보내지 않고 True

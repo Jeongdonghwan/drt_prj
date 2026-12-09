@@ -44,6 +44,16 @@ def verify(h):
     return h
 
 
+INQ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'webblog-inquiry.json')
+def inquiry(h, out):
+    """블로그 문의 팝업(data/webblog-inquiry.json {"title": "분양문의", "phone": "010-…"}) — scripts/webblog_inq.js 를 out/inq.js 로 두고 쪽마다 태그를 단다."""
+    if not os.path.isfile(INQ) or 'src="/inq.js"' in h: return h
+    v = json.load(open(INQ, encoding='utf-8'))
+    dst = os.path.join(out, 'inq.js')
+    if not os.path.isfile(dst): shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'webblog_inq.js'), dst)
+    return h.replace('</body>', f'<script src="/inq.js" data-title="{html.escape(v["title"])}" data-tel="{html.escape(v["phone"])}" defer></script></body>', 1)
+
+
 def main(out, main_url, blog_url):
     from slim import slim, M_JS
     main_url, blog_url = main_url.rstrip('/'), blog_url.rstrip('/')
@@ -64,7 +74,7 @@ def main(out, main_url, blog_url):
             p = os.path.join(root, f)
             if f == 'index.txt': os.remove(p); continue
             if not f.endswith('.html'): continue
-            h = verify(relink(unpub(slim(open(p, encoding='utf-8').read()), out), main_url))
+            h = inquiry(verify(relink(unpub(slim(open(p, encoding='utf-8').read()), out), main_url)), out)
             if 'application/rss+xml' not in h[:h.find('</head>')]:   # 쪽마다 RSS 연결(페이지 alternates 가 레이아웃 것을 덮어쓰는 경우)
                 h = h.replace('</head>', f'<link rel="alternate" type="application/rss+xml" href="{blog_url}/rss.xml"/></head>', 1)
             open(p, 'w', encoding='utf-8', newline='\n').write(h)
