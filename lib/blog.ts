@@ -5,9 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import breedData from '../data/breeds.json';
 
-export type Post = { slug: string; title: string; description: string; keyword: string; date: string; time: string; sections: { h: string; p: string[]; list: string[] }[] };
+// blocks: 문단·불릿·표·사진을 쓴 순서대로 (WEBBLOG 글 화면이 쓴다. 본 사이트 글 화면은 p·list 그대로)
+//   표 = '| a | b |' 줄들(둘째 줄 '|---|' 구분선), 사진 = 한 줄에 '![alt](/images/…webp)', 링크 = 문장 안 '[글자](/경로/)'
+export type Block = { k: 'p'; t: string } | { k: 'ul'; items: string[] } | { k: 'table'; rows: string[][] } | { k: 'img'; src: string; alt: string };
+export type Post = { slug: string; title: string; description: string; keyword: string; region: string; date: string; time: string; sections: { h: string; p: string[]; list: string[]; blocks: Block[] }[] };
 
-const DIR = path.join(process.cwd(), 'content', 'blog');
+const WEBBLOG = !!process.env.WEBBLOG; // WEBBLOG=1: 서브도메인 블로그 blog.dorothypets.co.kr (scripts/deploy_blog.sh) — content/webblog 만 읽는다
+const DIR = path.join(process.cwd(), 'content', WEBBLOG ? 'webblog' : 'blog');
 const now = () => process.env.BUILD_DATE || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16);
 
 function parse(raw: string): Post | null {
@@ -22,14 +26,21 @@ function parse(raw: string): Post | null {
   let cur: Post['sections'][number] | null = null;
   for (const line of m[2].split(/\r?\n/)) {
     const h = line.match(/^##\s+(.*)$/);
-    if (h) { if (cur) sections.push(cur); cur = { h: h[1].trim(), p: [], list: [] }; continue; }
+    if (h) { if (cur) sections.push(cur); cur = { h: h[1].trim(), p: [], list: [], blocks: [] }; continue; }
     if (!cur) continue;
-    const li = line.match(/^[-*]\s+(.*)$/);
-    if (li) cur.list.push(li[1].trim()); else if (line.trim()) cur.p.push(line.trim());
+    const b = cur.blocks, last = b[b.length - 1], t = line.trim();
+    const li = line.match(/^[-*]\s+(.*)$/), img = t.match(/^!\[([^\]]*)\]\((\/[^)\s]+)\)$/);
+    if (li) { cur.list.push(li[1].trim()); if (last?.k === 'ul') last.items.push(li[1].trim()); else b.push({ k: 'ul', items: [li[1].trim()] }); }
+    else if (img) b.push({ k: 'img', alt: img[1], src: img[2] });
+    else if (t.startsWith('|')) {
+      if (/^\|[\s:|-]+\|$/.test(t)) continue; // 머리줄 구분선
+      const row = t.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (last?.k === 'table') last.rows.push(row); else b.push({ k: 'table', rows: [row] });
+    } else if (t) { cur.p.push(t); b.push({ k: 'p', t }); }
   }
   if (cur) sections.push(cur);
   if (!meta.slug || !meta.title || !meta.date) return null;
-  return { slug: meta.slug, title: meta.title, description: meta.description || '', keyword: meta.keyword || '', date: meta.date, time: meta.time || '00:00', sections };
+  return { slug: meta.slug, title: meta.title, description: meta.description || '', keyword: meta.keyword || '', region: meta.region || '', date: meta.date, time: meta.time || '00:00', sections };
 }
 
 let cache: Post[] | null = null;
@@ -38,8 +49,8 @@ export function getPosts(): Post[] {
   let files: string[] = [];
   try { files = fs.readdirSync(DIR).filter((f) => f.endsWith('.md') && !f.startsWith('_')); } catch {}
   const t = now();
-  const at = (p: Post) => `${p.date}T${p.time}`;
-  cache = files.map((f) => parse(fs.readFileSync(path.join(DIR, f), 'utf-8'))).filter((p): p is Post => !!p && at(p) <= t)
+  const at = (p: Post) => WEBBLOG ? p.date : `${p.date}T${p.time}`; // 웹블로그는 날짜만(BUILD_DATE=YYYY-MM-DD 그날 글 포함)
+  cache = files.map((f) => parse(fs.readFileSync(path.join(DIR, f), 'utf-8'))).filter((p): p is Post => !!p && at(p) <= (WEBBLOG ? t.slice(0, 10) : t))
     .sort((a, b) => at(b).localeCompare(at(a)));
   return cache;
 }

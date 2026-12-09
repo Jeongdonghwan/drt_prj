@@ -11,6 +11,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/about/`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/blog/`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
     ...getPosts().map((p) => ({ url: `${SITE_URL}${postEncPath(p)}`, lastModified: new Date(p.date), changeFrequency: 'monthly' as const, priority: 0.7 })),
-    ...STORE_PAGES.map((p) => ({ url: `${SITE_URL}${storeEncPath(p)}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 })),
+    ...(process.env.WEBBLOG ? [] : STORE_PAGES).map((p) => ({ url: `${SITE_URL}${storeEncPath(p)}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 })),
   ];
 }

@@ -18,6 +18,13 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#ffffff', width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content' }; // 키보드가 올라오면 화면 높이를 줄여 문의창이 키보드 위에 맞게
 
+// WEBBLOG 빌드에만 싣는 스타일(글 표·사진·본 사이트 링크·목록 썸네일) — globals.css 를 건드리면 본 사이트 CSS 파일이 바뀌어서 여기 둔다
+const WB_CSS = `.post-img{margin:8px 0 22px}.post-img img{width:100%;height:auto;border-radius:2px}
+.post-table{overflow-x:auto;margin:4px 0 22px;max-width:760px}.post-table table{width:100%;border-collapse:collapse;font-size:.95rem}
+.post-table th,.post-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.6}
+.post-table th{background:var(--gray);font-weight:700}.post-home{margin:30px 0 0}.post-home a{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--green-2)}
+.page-top>.actions{margin:18px 0 6px}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
@@ -26,11 +33,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <JsonLd data={businessJsonLd()} />
+        {process.env.WEBBLOG && <style dangerouslySetInnerHTML={{ __html: WB_CSS }} />}
         <Header />
         {children}
         <Footer />
         <StickyBar />
-        <Inquiry />
+        {!process.env.WEBBLOG && <Inquiry />}{/* 블로그 도메인엔 /api/inquiry 가 없다 */}
         <Motion />
         <script dangerouslySetInnerHTML={{ __html: "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'',k=h.indexOf('tel:')===0?'tel':h.indexOf('sms:')===0?'sms':/kakao/.test(h)?'kakao':'';if(k&&navigator.sendBeacon)navigator.sendBeacon('/_t?e='+k+'&p='+encodeURIComponent(location.pathname))},true)" }} />
       </body>
