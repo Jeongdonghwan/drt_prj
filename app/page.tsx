@@ -4,6 +4,7 @@ import { getPosts, postPath, postEncPath } from '../lib/blog';
 import { BRAND, BUSINESS, FRANCHISE_SITE, ADOPT_STEPS, PROMISES, DELIVERY_STEPS } from '../lib/site';
 import { faqJsonLd, pageListJsonLd, ogMeta } from '../lib/jsonld';
 import { Actions, IconArrow, JsonLd, SectionHead } from '../components/Common';
+import HomeMoreLinks from '../components/HomeMoreLinks';
 
 const base = ogMeta(`부산강아지분양 ${BRAND} 부산본점 | 강아지·고양이 분양 상담`, `${BRAND} 부산본점 강아지·고양이 분양. 방문 예약 1:1 상담, 동물병원 건강 확인, 계약서, 사후관리, 홈딜리버리. 010-2236-8276.`, '/', 'home');
 // WEBBLOG=1(blog.dorothypets.co.kr) 빌드: 메인 첫 화면 + 최신 블로그. 문구는 seo-meta(지역 + 검색어, 36~40자·72~80자), og 는 make_og.py 의 blog-home.jpg
@@ -148,6 +149,8 @@ export default function Home() {
           <div><h3>더 보기</h3><ul><li><Link href="/area/">전체 분양 안내 {STORE_PAGES.length}개<IconArrow /></Link></li><li><a href={FRANCHISE_SITE} target="_blank" rel="noopener">가맹 창업 사이트<IconArrow /></a></li></ul></div>
         </section>
       </div>
+
+      <HomeMoreLinks />
 
       <section className="closing">
         <div className="wrap" data-reveal>
