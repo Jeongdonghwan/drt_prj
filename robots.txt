@@ -1,0 +1,4 @@
+User-Agent: *
+Allow: /
+
+Sitemap: https://blog.dorothypets.co.kr/sitemap.xml
